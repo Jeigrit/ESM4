@@ -1,0 +1,84 @@
+! Example pdaf_ocn.nml for online ESM4.5-PDAF (2-member, 2-hour test). Copy next to input.nml.
+! Do not delete entries: most are required (the run stops with "ERROR pdaf_ocn.nml").
+! Change prffiles(1) to your observation file; dim_ens_ocn must equal ensemble_size in input.nml.
+
+&obs_num
+ prffile_num   = 1    ! number of profile (T/S) observation files
+ oisstfile_num = 0    ! number of OISST files (SST assimilation off)
+ chlfile_num   = 0    ! number of chlorophyll files (bio assimilation off)
+/
+
+! File lists are always read; with a count of 0 the list must stay but be empty.
+&prf_filelist
+ prffiles(1) = "/data2/wjjeon/OBS/wod2013.nc"   ! WOD 2013 profiles; CHANGE THIS PATH
+/
+
+&oisst_filelist
+/
+
+&chl_filelist
+/
+
+&PDAF_assim_var
+ num_2dvar_ocn = 0    ! number of 2D state variables
+ num_3dvar_ocn = 2    ! number of 3D state variables: temperature and salinity
+/
+
+&PDAF_ocn_info
+ eofcovar_num_ocn      = 20      ! number of singular vectors (only with the PDAF_eofcovar option)
+ max_profiles_ocn      = 400000  ! upper limit of the number of observation profiles
+ time_window_oisst     = 43200   ! half width of the SST observation window (s; SST off)
+ time_window_prof      = 3600    ! half width of the profile observation window around each analysis time (s)
+ time_window_bio       = 43200   ! half width of the bio observation window (s; bio off)
+ assim_start_lat       = -87.0   ! southern limit of the observation domain (deg)
+ assim_end_lat         = 87.0    ! northern limit of the observation domain (deg)
+ obs_depth_limit       = 2000.0  ! deepest profile observation used (m)
+ nk_chl_ocn            = 20      ! model levels used for chlorophyll (bio off)
+ nk_bio_ocn            = 1       ! model levels used for other bio variables (bio off)
+ assim_min_chl         = 1.0E-30 ! negative chlorophyll is set to this value (bio off)
+ screen_ocn            = -1      ! PDAF screen output; -1 = write increment files
+ period_increment      = 2       ! averaging period of the increment files: 1 = monthly, 2 = daily, 3 = hourly
+ diag_print_ocn        = .false. ! extra diagnostic prints in MOM.F90 (analysis write-back)
+
+! *** Filter
+ filtertype_ocn = 7     ! (7) LESTKF
+ dim_ens_ocn    = 2     ! ensemble size; MUST equal ensemble_size in input.nml
+ dim_lag_ocn    = 0     ! smoother lag (not passed to PDAF here)
+ subtype_ocn    = 0     ! LESTKF standard form
+  type_trans_ocn  = 0   ! (0) deterministic omega
+  type_forget_ocn = 0   ! (0) fixed forgetting factor
+  forget_ocn      = 1.0 ! forgetting factor
+  type_sqrt_ocn   = 0   ! (0) symmetric square root
+  observe_ens_ocn = 0   ! (not passed to PDAF here)
+  incremental_ocn = 0   ! (0) no IAU
+  covartype_ocn = 1
+  rank_analysis_enkf_ocn = 0
+  int_rediag_ocn = 1
+  epsilon_ocn = 1.0E-4
+  pf_res_type_ocn = 1
+  pf_noise_type_ocn = 0
+  pf_noise_amp_ocn = 0.0
+
+! *** Analysis steps
+  twin_experiment_ocn = .false.
+  delt_obs_ocn = 8      ! analysis every 8 ocean time steps (8 x DT 900 s = 2 h)
+
+! *** Observation errors (standard deviations)
+  rms_obs_sst_ocn  = 1.0   ! SST (degC; SST off)
+  rms_obs_subt_ocn = 0.5   ! profile temperature (degC); must be > 0
+  rms_obs_salt_ocn = 0.1   ! profile salinity (psu); must be > 0
+  rms_obs_chl_ocn  = 0.01  ! chlorophyll (bio off)
+
+! *** Localization
+  locweight_ocn = 2     ! square root of the 5th-order (Gaspari-Cohn) weight for the observed ensemble
+  local_range_sst_ocn  = 200000   ! cut-off radius (m), SST
+  srange_sst_ocn       = 200000   ! support radius (m), SST
+  local_range_subt_ocn = 200000   ! cut-off radius (m), profile temperature
+  srange_subt_ocn      = 200000   ! support radius (m), profile temperature
+  local_range_salt_ocn = 200000   ! cut-off radius (m), profile salinity
+  srange_salt_ocn      = 200000   ! support radius (m), profile salinity
+  vert_range_ocn   = 1.5   ! vertical cut-off: an observation acts on a layer if |layer index - observation index| < 1.5
+  common_layer_ocn = 1     ! 1 = common layer grid + thickness-weighted write-back; 0 = members' own layers
+  local_range_chl_ocn = 100000    ! cut-off radius (m), chlorophyll (bio off)
+  srange_chl_ocn      = 100000    ! support radius (m), chlorophyll (bio off)
+/
