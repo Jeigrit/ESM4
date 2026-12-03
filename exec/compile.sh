@@ -11,9 +11,9 @@ TARGET=prod-openmp   # GFDL default target (scratch-build.bash passes OPENMP=1 t
 FLAVOR=esm45
 # PDAF ocean data assimilation coupling: when PDAF_ROOT is set, scratch-build.bash adds -DUSE_PDAF_ocn, src/pdaf_modules
 #   and the PDAF include directory and library. PDAF_ROOT is the top directory of a PDAF V3.1.3 build (https://pdaf.awi.de)
-#   that contains include/ and lib/libpdaf-d.a. Here PDAF_V3.1.3 is expected next to the ESM4 top directory
-#   (ESM4/ and PDAF_V3.1.3/ in the same parent directory); change the path if yours is elsewhere.
-export PDAF_ROOT=$(dirname "$(cd "$(dirname "$0")/.." && pwd)")/PDAF_V3.1.3
+#   that contains include/ and lib/libpdaf-d.a. By default it is the submodule src/PDAF, which must be built first
+#   (e.g. make -C src/PDAF PDAF_ARCH=linux_mpiifort_impi all); change the path to use another PDAF build.
+export PDAF_ROOT=$(cd "$(dirname "$0")/.." && pwd)/src/PDAF
 
 cd "$(dirname "$0")" || exit 1
 BUILD=$MACHINE-$PLATFORM/$TARGET

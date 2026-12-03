@@ -34,3 +34,6 @@
 [submodule "src/mkmf"]
 	path = src/mkmf
 	url = https://github.com/NOAA-GFDL/mkmf.git
+[submodule "src/PDAF"]
+	path = src/PDAF
+	url = https://github.com/PDAF/PDAF.git
