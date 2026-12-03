@@ -68,6 +68,18 @@ if [[ $target =~ "debug" ]] ; then
    makeflags="$makeflags DEBUG=1"
 fi
 
+# wjj: added (2026-10-15), optional PDAF V3.1.3 ocean DA coupling, enabled only when PDAF_ROOT is set
+#   (exported by exec/compile.sh). Unset -> pure ESM4.5 build as before.
+pdaf_cpp=""; pdaf_inc=""; pdaf_paths=""; pdaf_lib=""; pdaf_syslib=""
+if [ -n "$PDAF_ROOT" ] ; then
+   pdaf_cpp="-DUSE_PDAF_ocn"
+   pdaf_inc="-I$PDAF_ROOT/include"
+   pdaf_paths="$srcdir/pdaf_modules/"
+   pdaf_lib="$PDAF_ROOT/lib/libpdaf-d.a"
+   pdaf_syslib="-mkl"   # LAPACK/BLAS for PDAF (PDAF make.arch/linux_mpiifort_impi.h LINK_LIBS)
+   echo "PDAF coupling ON: PDAF_ROOT=$PDAF_ROOT"
+fi
+
 ##Prepare the destination dir
 mkdir -p $destination
 cd $destination
@@ -93,8 +105,12 @@ mkdir -p $exec_dir/mom6
 pushd $exec_dir/mom6
 rm -f path_names
 compiler_options_mom6='-DMAX_FIELDS_=600 -DNOT_SET_AFFINITY -D_USE_MOM6_DIAG -D_USE_GENERIC_TRACER  -DUSE_PRECISION=2'
-$srcdir/mkmf/bin/list_paths $srcdir/MOM6/{config_src/infra/FMS2,config_src/memory/dynamic_nonsymmetric,config_src/drivers/FMS_cap,config_src/external/ODA_hooks,config_src/external/database_comms,config_src/external/stochastic_physics,config_src/external/MARBL,config_src/external/drifters,pkg/GSW-Fortran/{modules,toolbox}/,src/{*,*/*}/} $srcdir/FMS/{coupler,include}/ $srcdir/{ocean_BGC/generic_tracers,ocean_BGC/mocsy/src}/
-$srcdir/mkmf/bin/mkmf -t $mkmf_template -o "-I../fms" -p libmom6.a -c "$compiler_options_mom6" path_names
+compiler_options_mom6="$compiler_options_mom6 $pdaf_cpp"  # wjj: added (2026-10-15), PDAF (empty if PDAF_ROOT unset)
+#$srcdir/mkmf/bin/list_paths $srcdir/MOM6/{config_src/infra/FMS2,config_src/memory/dynamic_nonsymmetric,config_src/drivers/FMS_cap,config_src/external/ODA_hooks,config_src/external/database_comms,config_src/external/stochastic_physics,config_src/external/MARBL,config_src/external/drifters,pkg/GSW-Fortran/{modules,toolbox}/,src/{*,*/*}/} $srcdir/FMS/{coupler,include}/ $srcdir/{ocean_BGC/generic_tracers,ocean_BGC/mocsy/src}/
+#$srcdir/mkmf/bin/mkmf -t $mkmf_template -o "-I../fms" -p libmom6.a -c "$compiler_options_mom6" path_names
+# wjj: modified (2026-10-15), add src/pdaf_modules and PDAF module dir when PDAF_ROOT is set (both empty otherwise)
+$srcdir/mkmf/bin/list_paths $srcdir/MOM6/{config_src/infra/FMS2,config_src/memory/dynamic_nonsymmetric,config_src/drivers/FMS_cap,config_src/external/ODA_hooks,config_src/external/database_comms,config_src/external/stochastic_physics,config_src/external/MARBL,config_src/external/drifters,pkg/GSW-Fortran/{modules,toolbox}/,src/{*,*/*}/} $srcdir/FMS/{coupler,include}/ $srcdir/{ocean_BGC/generic_tracers,ocean_BGC/mocsy/src}/ $pdaf_paths
+$srcdir/mkmf/bin/mkmf -t $mkmf_template -o "-I../fms $pdaf_inc" -p libmom6.a -c "$compiler_options_mom6" path_names
 
 #Do not compile MOM6 with openmp, there are bugs that cause answer change or crash
 make $makeflags libmom6.a
@@ -195,14 +211,18 @@ elif [[ $flavor =~ "esm45" ]] ; then
     #
     #Or just compile the coupler and link later
     #
-    $srcdir/mkmf/bin/mkmf -t $mkmf_template -o "-I../fms -I../mom6 -I../sis2 -I../lm42 -I../am42 -I../fv3" -p libcoupler_esm45.a -c " " path_names
+    #$srcdir/mkmf/bin/mkmf -t $mkmf_template -o "-I../fms -I../mom6 -I../sis2 -I../lm42 -I../am42 -I../fv3" -p libcoupler_esm45.a -c " " path_names
+    # wjj: modified (2026-10-15), PDAF macro and module dir when PDAF_ROOT is set (empty otherwise)
+    $srcdir/mkmf/bin/mkmf -t $mkmf_template -o "-I../fms -I../mom6 -I../sis2 -I../lm42 -I../am42 -I../fv3 $pdaf_inc" -p libcoupler_esm45.a -c " $pdaf_cpp" path_names
     make $makeflags $openmpflag libcoupler_esm45.a
     popd
 
     #Make esm45 executable This does not work properly as a Makefile to build everything, it only works if all above libs are already made.
     mkdir -p $exec_dir/esm45; pushd $exec_dir/esm45
     ln -s ../coupler_esm45/coupler_main.o . #This is needed only for GNU type compilers
-    $srcdir/mkmf/bin/mkmf -t $mkmf_template -p esm45 -l "../coupler_esm45/libcoupler_esm45.a ../fv3/libfv3.a ../sis2/libsis2.a ../mom6/libmom6.a ../lm42/liblm42.a ../am42/libam42.a ../fms/libfms.a"
+    #$srcdir/mkmf/bin/mkmf -t $mkmf_template -p esm45 -l "../coupler_esm45/libcoupler_esm45.a ../fv3/libfv3.a ../sis2/libsis2.a ../mom6/libmom6.a ../lm42/liblm42.a ../am42/libam42.a ../fms/libfms.a"
+    # wjj: modified (2026-10-15), PDAF library after libmom6 (its user), MKL last; both empty if PDAF_ROOT unset
+    $srcdir/mkmf/bin/mkmf -t $mkmf_template -p esm45 -l "../coupler_esm45/libcoupler_esm45.a ../fv3/libfv3.a ../sis2/libsis2.a ../mom6/libmom6.a $pdaf_lib ../lm42/liblm42.a ../am42/libam42.a ../fms/libfms.a $pdaf_syslib"
 
     make $makeflags $openmpflag esm45
 fi
