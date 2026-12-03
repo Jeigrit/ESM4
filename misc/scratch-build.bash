@@ -154,12 +154,28 @@ elif [[ $flavor =~ "esm45" ]] ; then
     mkdir -p $exec_dir/lm42
     pushd $exec_dir/lm42
     rm -f path_names
+    # wjj: added (2026-10-22), mkmf --use-cpp leaves NAME.DO_NOT_MODIFY.f90 in this folder. On the next mkmf run they
+    # wjj: clash with the real sources ("AMBIGUOUS: Module ..."), mkmf writes an empty Makefile and land sources are
+    # wjj: not recompiled. Move the leftovers (no delete) into a time-stamped subfolder before running mkmf.
+    leftover=$(ls *.DO_NOT_MODIFY.f90 2>/dev/null || true)
+    if [ -n "$leftover" ]; then
+      keep=preproc_moved_$(date +%Y%m%d_%H%M%S)
+      mkdir -p $keep
+      mv -n *.DO_NOT_MODIFY.f90 $keep/
+      echo "moved $(echo $leftover | wc -w) leftover .DO_NOT_MODIFY.f90 files to $exec_dir/lm42/$keep"
+    fi
     $srcdir/mkmf/bin/list_paths $srcdir/lm4p/
     #we need to have $srcdir/FMS/include in -o options to find fms_platforms.h
     #to compile with gcc compilers:
     # we need to have --use-cpp in mkmf options
     # we need to have $srcdir/FMS/include in -c options as well
     $srcdir/mkmf/bin/mkmf -t $mkmf_template --use-cpp -o "-I../fms -I$srcdir/FMS/include" -p liblm42.a -c "-I$srcdir/FMS/include " path_names
+    # wjj: added (2026-10-22), stop if mkmf did not write the library rule (an empty Makefile would let make call
+    # wjj: the old liblm42.a "up to date" and silently skip land source changes)
+    if ! grep -q '^liblm42\.a:' Makefile; then
+      echo "mkmf did not write the liblm42.a rule (see AMBIGUOUS messages above); land library not rebuilt"
+      exit 1
+    fi
 
     make $makeflags $openmpflag liblm42.a
     if [ $? -ne 0 ]; then
@@ -215,6 +231,11 @@ elif [[ $flavor =~ "esm45" ]] ; then
     # wjj: modified (2026-10-15), PDAF macro and module dir when PDAF_ROOT is set (empty otherwise)
     $srcdir/mkmf/bin/mkmf -t $mkmf_template -o "-I../fms -I../mom6 -I../sis2 -I../lm42 -I../am42 -I../fv3 $pdaf_inc" -p libcoupler_esm45.a -c " $pdaf_cpp" path_names
     make $makeflags $openmpflag libcoupler_esm45.a
+    # wjj: added (2026-10-15), stop on coupler failure (otherwise an old libcoupler_esm45.a is linked silently)
+    if [ $? -ne 0 ]; then
+      echo "Could not build the coupler library!"
+      exit 1
+    fi
     popd
 
     #Make esm45 executable This does not work properly as a Makefile to build everything, it only works if all above libs are already made.
