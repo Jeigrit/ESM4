@@ -25,7 +25,7 @@ MODULE mod_commonlayer_pdaf
   PUBLIC :: common_layer_ocn, cl_build_ocn, cl_pack_ocn, cl_back_tw_ocn, cl_free_ocn
 
   INTEGER :: common_layer_ocn = -999          !< namelist PDAF_ocn_info, required, 0 = off, 1 = on (checked in mod_init_pdaf)
-  REAL, PARAMETER :: hmin_cl = 1.0e-9         !< thickness [m] below which a layer / covered thickness counts as zero (offline hmin_cgrid)
+  REAL, PARAMETER :: hmin_cl = 1.0e-9         !< thickness [m] below which a layer / covered thickness counts as zero
   REAL, ALLOCATABLE :: h_cl(:,:,:)            !< (ni,nj,nk) own layer thickness [m] of the own block
   REAL, ALLOCATABLE :: zim_cl(:,:,:)          !< (ni,nj,0:nk) own interfaces [m] (cumulative h from the surface)
   REAL, ALLOCATABLE :: zic_cl(:,:,:)          !< (ni,nj,0:nk) common interfaces [m] = member mean of zim_cl
