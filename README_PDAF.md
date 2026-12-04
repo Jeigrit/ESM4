@@ -81,6 +81,21 @@ Start from the ESM4.5 piControl run directory and change:
 - Not tested: the GFDL layout (216 x 2 threads + 1720 per member) and 2 atmosphere threads with PDAF.
   `domains_stack_size = 7000000` may be too small with PDAF; our reduced layouts used `20000000`.
 
+## Origin of src/pdaf_modules
+
+Most files were inherited from ESM4.1-PDAF by H.-C. Jung (public code location not identified) and adapted to
+ESM4.5 and PDAF V3.1.3 by Woojin Jeon (changes are marked `wjj:`). The ESM4.1-PDAF build settings point to
+PDAF-D V1.15.1.
+
+Inherited from ESM4.1-PDAF (17 files):
+- PDAF-derived (13 files, headers by Lars Nerger, AWI): the same $Id lines appear in PDAF-D V1.15.x/V1.16 files
+  (testsuite/src/dummymodel_1D, testsuite/src/main, modelbindings/AWI-CM).
+- GFDL FMS oda_tools (ECDA), 3 files: mod_oda_core_ecda_pdaf, mod_oda_types_pdaf, mod_xbt_drop_rate_adjust_pdaf.
+- mod_gen_model_increment_pdaf: no header; earlier origin not identified.
+
+New for ESM4.5 (7 files, marked "new file"): obs_*_pdafomi, mod_obs_ocn_pdafomi, mod_callback_obs_pdafomi,
+mod_global_geo_pdaf, mod_commonlayer_pdaf.
+
 ## Notes
 
 - Code comments marked `wjj:` describe our changes.
